@@ -1,0 +1,49 @@
+---
+import SiteLayout from "../layouts/SiteLayout.astro";
+import { getCollection } from "astro:content";
+
+const writing = (await getCollection("writing", ({ data }) => !data.draft))
+  .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+const sections = [
+  { id: "essays", title: "Essays", caption: "Long-form writing", entries: writing.filter(item => item.data.kind === "essay"), empty: "No essays published here yet." },
+  { id: "notes", title: "Notes", caption: "Ideas in progress", entries: writing.filter(item => item.data.kind === "note"), empty: "No notes published here yet." }
+];
+const formatDate = (date: Date) => new Intl.DateTimeFormat("en", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(date);
+---
+<SiteLayout>
+  <main>
+    <section class="hero" aria-labelledby="home-title">
+      <p class="eyebrow">Written to understand</p>
+      <h1 id="home-title">Thinking<br />in public.</h1>
+      <p class="intro">A living collection of essays, notes, and ideas. A place to work things out, revisit what I've learned, and share what I find worth keeping.</p>
+    </section>
+    {sections.map(section => (
+      <section class="section" id={section.id} aria-labelledby={section.id + "-title"}>
+        <div class="section-heading">
+          <h2 id={section.id + "-title"}>{section.title}</h2>
+          <span class="section-caption">{section.caption}</span>
+        </div>
+        {section.entries.length ? (
+          <ul class="archive">
+            {section.entries.map(entry => (
+              <li class="entry">
+                <div class="entry-main">
+                  <a class="entry-title" href={entry.data.externalUrl ?? "/writing/" + entry.id + "/"}>{entry.data.title}</a>
+                  {entry.data.description && <p class="entry-description">{entry.data.description}</p>}
+                </div>
+                <div class="entry-meta">
+                  <time datetime={entry.data.date.toISOString()}>{formatDate(entry.data.date)}</time>
+                  {entry.data.externalUrl && <span class="external-label">Substack</span>}
+                </div>
+              </li>
+            ))}
+          </ul>
+        ) : <p class="empty">{section.empty}</p>}
+      </section>
+    ))}
+    <section class="section" id="about" aria-labelledby="about-title">
+      <div class="section-heading"><h2 id="about-title">About</h2></div>
+      <p class="about">This is my corner of the internet. I write to think more clearly, not because I have everything figured out. The site will grow with time.</p>
+    </section>
+  </main>
+</SiteLayout>

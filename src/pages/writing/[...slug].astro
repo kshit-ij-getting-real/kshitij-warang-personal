@@ -1,0 +1,27 @@
+---
+import SiteLayout from "../../layouts/SiteLayout.astro";
+import { getCollection, render } from "astro:content";
+
+export async function getStaticPaths() {
+  const entries = await getCollection("writing", ({ data }) => !data.draft && !data.externalUrl);
+  return entries.map(entry => ({ params: { slug: entry.id }, props: { entry } }));
+}
+
+const { entry } = Astro.props;
+const { Content } = await render(entry);
+const formattedDate = new Intl.DateTimeFormat("en", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(entry.data.date);
+const archive = entry.data.kind === "essay" ? "essays" : "notes";
+---
+<SiteLayout title={entry.data.title + " — Kshitij Warang"} description={entry.data.description}>
+  <main class="article-page">
+    <a class="back-link" href={"/#" + archive}>All {archive}</a>
+    <article>
+      <header class="article-header">
+        <p class="eyebrow">{entry.data.kind === "essay" ? "Essay" : "Note"} · {formattedDate}</p>
+        <h1>{entry.data.title}</h1>
+        {entry.data.description && <p class="intro">{entry.data.description}</p>}
+      </header>
+      <div class="prose"><Content /></div>
+    </article>
+  </main>
+</SiteLayout>
